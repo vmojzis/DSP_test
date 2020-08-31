@@ -1,0 +1,88 @@
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#
+#   Makefile of /CoreOS/selinux-policy/selinux-policy/Sanity/DSP
+#   Description: Test for potentially dangerous policy rules
+#   Author: Vit Mojzis <vmojzis@redhat.com
+#
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#
+#   Copyright (c) 2020 Red Hat, Inc. All rights reserved.
+#
+#   This copyrighted material is made available to anyone wishing
+#   to use, modify, copy, or redistribute it subject to the terms
+#   and conditions of the GNU General Public License version 2.
+#
+#   This program is distributed in the hope that it will be
+#   useful, but WITHOUT ANY WARRANTY; without even the implied
+#   warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+#   PURPOSE. See the GNU General Public License for more details.
+#
+#   You should have received a copy of the GNU General Public
+#   License along with this program; if not, write to the Free
+#   Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
+#   Boston, MA 02110-1301, USA.
+#
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+export TEST=/CoreOS/selinux-policy/Sanity/DSP
+export TESTVERSION=1.0
+
+# RPM package containing the policy module
+export TEST_RPM ?= usbguard-selinux
+# policy module name
+export TEST_POLICY ?= usbguard
+# policy sources will be extracted from corresponding .src.rpm
+# policy tar filename regexp (e.g. "usbguard-selinux*.tar.gz") or empty string if policy sources are not inside a tar archive
+export POLICY_TAR ?= usbguard-selinux*.tar.gz
+# path to policy sources (in of the tar archive) -- <POLICY_TAR>/<POLICY_PATH>/<TEST_POLICY>.(te|if|fc)
+# or path in the src.rpm if there is no tar archive -- <src.rpm>/<POLICY_PATH>/<TEST_POLICY>.(te|if|fc)
+# can contain wildcards (e.g. for versions etc.)
+export POLICY_PATH ?= usbguard-selinux*
+
+BUILT_FILES=
+
+FILES=$(METADATA) Makefile
+
+.PHONY: all install download clean
+
+run: $(FILES) build
+	test/runtest.sh
+
+build: $(BUILT_FILES) download
+	chmod a+x test/runtest.sh
+	chcon -t bin_t test/runtest.sh
+	chmod a+x test/download_sources.sh
+	chcon -t bin_t test/download_sources.sh
+
+# download test files and prepare directory for policy source files
+download:
+	git clone https://pagure.io/DSP_test.git test
+	cd test && mkdir policy
+
+clean:
+	rm -f *~ $(BUILT_FILES)
+
+include /usr/share/rhts/lib/rhts-make.include
+
+$(METADATA): Makefile
+	@echo "Owner:           Vit Mojzis <vmojzis@redhat.com>" > $(METADATA)
+	@echo "Name:            $(TEST)" >> $(METADATA)
+	@echo "TestVersion:     $(TESTVERSION)" >> $(METADATA)
+	@echo "Path:            $(TEST_DIR)" >> $(METADATA)
+	@echo "Description:     Test for potentially dangerous policy rules." >> $(METADATA)
+	@echo "Type:            Regression" >> $(METADATA)
+	@echo "TestTime:        10m" >> $(METADATA)          
+	@echo "RunFor:          selinux-policy" >> $(METADATA)
+	@echo "Requires:        $(TEST_RPM)" >> $(METADATA)
+	@echo "Requires:        audit libselinux libselinux-utils policycoreutils selinux-policy selinux-policy-targeted setools-console " >> $(METADATA)
+	@echo "Requires:        rpm tar" >> $(METADATA)
+	@echo "RhtsRequires:    library(selinux-policy/common)" >> $(METADATA)
+	@echo "Environment:     AVC_ERROR=+no_avc_check" >> $(METADATA)
+	@echo "Priority:        Normal" >> $(METADATA)
+	@echo "License:         GPLv2" >> $(METADATA)
+	@echo "Confidential:    no" >> $(METADATA)
+	@echo "Destructive:     no" >> $(METADATA)
+	@echo "Releases:        -RHEL4 -RHEL5 -RHEL6 -RHEL7" >> $(METADATA)
+
+	rhts-lint $(METADATA)
+
