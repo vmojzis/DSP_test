@@ -63,7 +63,7 @@ rlJournalStart
     rlPhaseStartTest "Testing DSP module"
         rlRun "semodule -lfull | grep ${POLICY}"
         rlRun "semodule -X 200 --cil -E ${POLICY}"
-        rlRun "python3 test.py ${POLICY}.cil"
+        rlRun "python3 test.py ${POLICY}.cil policy/${POLICY}.te"
     rlPhaseEnd
 
     rlPhaseStartCleanup

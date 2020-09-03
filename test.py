@@ -17,7 +17,7 @@ neverallow_cap = {'policy management (capability)': ["sys_module", "setenforce",
 # keys are tuples (<set of target types>, <list of permissions or None>)
 neverallow_type = {'Access to kernel types': ({"modules_object_t", "modules_conf_t", "modules_dep_t", "kmod_exec_t", "kmod_exec_t", "kmod_exec_t", "kmod_tmp_t", "boot_t", "system_map_t"}, None),
 				   'Access to SELinux types': ({"selinux_config_t", "default_context_t", "file_context_t", "semanage_store_t", "semanage_read_lock_t", "semanage_trans_lock_t", "load_policy_exec_t", "setfiles_exec_t", "checkpolicy_exec_t", "newrole_exec_t", "policy_src_t", "restorecond_exec_t", "run_init_exec_t", "setsebool_exec_t", "semanage_exec_t", "selinux_var_lib_t"}, ["write", "append"]),
-				   'Access to restricted types': ({"security_t", "shadow_t", "var_log_t", "user_home_dir_t", "user_home_t", "ssh_home_t"}, ["write", "append"])
+				   'Access to restricted types': ({"security_t", "shadow_t", "user_home_dir_t", "user_home_t", "ssh_home_t"}, ["write", "append"])
 }
 
 warning_perm = {'Writable and executable memory mapping': ["execheap", "execmem", "execstack", "execmod"],
@@ -51,11 +51,66 @@ def test_writeExecute(permset):
 
 	return False
 
+
+def get_macros(te_source_file):
+	""" return a list of all macros used in given .te file
+		skipping duplicates
+	"""
+	import subprocess
+	try:
+		# Collect SELinux customizations and select the ones that
+		# can be reapplied after the upgrade
+		out = subprocess.run(['grep', '-E', '[A-Za-z_]+\(.*\)', te_source_file], capture_output=True, text=True)
+		return set(map(lambda s: s.strip(), out.stdout.split('\n')))
+	except subprocess.CalledProcessError:
+		return []
+
+
+def get_ignored_types(macros):
+	""" return a set of types to be ignored in testing
+		because one of commonly used, but powerfull macros was
+		applied to them
+	"""
+	import re
+	from collections import defaultdict
+
+	ignored_macros = ["unconfined_domain", "unconfined_domain_noaudit", "selinux_compute_access_vector", "selinux_compute_create_context", "selinux_compute_relabel_context","selinux_compute_member", "selinux_compute_user_contexts" ]
+	# NOTE - should we print the use of above macros as warnings?
+	ignored_types = set()
+
+	# <macro name> -> <list of types it was used with>
+	macros_dict = defaultdict(list)
+
+	pattern = re.compile(r'([A-Za-z_]+)\((.*)\)')
+	for l in macros:
+		if not l:
+			continue
+
+		m = re.match(pattern, l)
+		if not m:
+			continue
+		else:
+			macros_dict[m.group(1)].extend(map(lambda s: s.strip() ,m.group(2).split(',')))
+
+	for m in ignored_macros:
+		if m in macros_dict.keys():
+			ignored_types.update(macros_dict[m])
+
+	return ignored_types
+
+
 try:
+	# sys.argv[1] -> .cil filename
 	cil = parser.parseCil(sys.argv[1])
+	# sys.argv[2] -> .te filename
+	# Set of types to be ignored in testing because one of commonly used,
+	# but powerfull macros was applied to them
+	ignored_types = get_ignored_types(get_macros(sys.argv[2]))
 except IOError as e:
 	print(e,file=sys.stderr)
 	exit(1)
+
+# "cil" dictionary structure:
 # 'allow': dictionary: (source,target,class)->{set of permissions}
 # 'type': set
 # 'typeattribute': set
@@ -65,18 +120,22 @@ except IOError as e:
 errors = []
 warnings = []
 
+# Neverallow
 for key, permset in cil['allow'].items():
-	# Neverallow
+	# skip types that where granted any of ignored_macros
+	if key[0] in ignored_types:
+		continue
+	
 	# capability and capability2
 	if key[2].startswith("capability"):
 		for desc, perms in neverallow_cap.items():
 			if any(map(lambda p: p in permset, perms)):
-				errors.append([desc, ": ", print_allow(key, permset)])
+				errors.append("{}: {}".format(desc, print_allow(key, permset)))
 
 	# permissions
 	for desc, perms in neverallow_perm.items():
 		if any(map(lambda p: p in permset, perms)):
-			errors.append([desc, ": ", print_allow(key, permset)])
+			errors.append("{}: {}".format(desc, print_allow(key, permset)))
 
 	# types (and permissions)
 	for desc, (typeset, perms) in neverallow_type.items():
@@ -85,25 +144,31 @@ for key, permset in cil['allow'].items():
 			# if perms don't match
 			if perms and not any(map(lambda p: p in permset, perms)):
 				continue
-			errors.append([desc, ": " , print_allow(key, permset)])
+			errors.append("{}: {}".format(desc, print_allow(key, permset)))
 
 
 for key, permset in cil['allow'].items():
+	if key[0] in ignored_types:
+		continue
+
 	# Warnings
 	if test_writeExecute(permset):
-		warnings.append(["Write and execute permissions: ", print_allow(key, permset)])
+		warnings.append("Write and execute permissions: {}".format(print_allow(key, permset)))
 
 	# capability and capability2
 	if key[2].startswith("capability"):
 		for desc, perms in warning_cap.items():
 			if any(map(lambda p: p in permset, perms)):
-				warnings.append([desc, ": ", print_allow(key, permset)])
+				warnings.append("{}: {}".format(desc, print_allow(key, permset)))
 
 # Warnings - attributesets
 for desc, attrset in warning_attr.items():
 	for attr in cil['typeattributeset'].keys():
 		if attr in attrset:
-			warnings.append([desc, ": ", "typeattributeset {} ({})".format(attr," ".join(cil['typeattributeset'][attr]))])
+			# skip ignored_types
+			types = (cil['typeattributeset'][attr] - ignored_types)
+			if types:
+				warnings.append("{}: typeattributeset {} ({})".format(desc, attr," ".join(types)))
 
 # Warnings - transition to unconfined domain
 typeattributes = parser.get_attributes()
@@ -111,19 +176,23 @@ typeattributes = parser.get_attributes()
 unconfined_domains = typeattributes['unconfined_domain_type'] - unconfined_domain_allow
 # test if the taget domain of any typetransition rule is unconfined
 for typetrans in cil['typetransition']:
-	if typetrans[3] in unconfined_domains:
-		warnings.append(["Transition to unconfined domain: typetransition {}".format(" ".join(typetrans))])
+	if typetrans[3] in unconfined_domains and typetrans[3] not in ignored_types:
+		warnings.append("Transition to unconfined domain: typetransition {}".format(" ".join(typetrans)))
+
+# filter out errors and warnings that have to do with ignored_types
+#errors = list(filter(lambda i: all(map(lambda t: t not in i, ignored_types)), errors))
+#warnings = list(filter(lambda i: all(map(lambda t: t not in i, ignored_types)), warnings))
 
 
 if errors != []:
 	print("Never allow:")
 	for e in errors:
-		print(*e)
+		print(e)
 
 if warnings != []:
 	print("Warnings:")
 	for w in warnings:
-		print(*w)
+		print(w)
 
 if not errors and not warnings:
 	print("No issues found.")
