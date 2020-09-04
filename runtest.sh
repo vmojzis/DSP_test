@@ -53,6 +53,7 @@ rlJournalStart
         export TEST_RPM_VERSION=${TEST_RPM_VERSION%.noarch}
         echo "Downloading src rpm for ${TEST_RPM_VERSION}"
         rlRun "./download_sources.sh"
+        rlRun "ls policy"
         rlRun "sestatus"
     rlPhaseEnd
 
