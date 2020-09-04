@@ -45,19 +45,15 @@ fi
 
 rlJournalStart
     rlPhaseStartSetup
-        rlRun "rlImport 'selinux-policy/common'"
-        rlSESatisfyRequires
         rlAssertRpm selinux-policy
         rlAssertRpm selinux-policy-targeted
         rlAssertRpm ${RPM}
-        pushd test
+        mkdir policy
         TEST_RPM_VERSION=$(rpm -qa ${RPM})
         export TEST_RPM_VERSION=${TEST_RPM_VERSION%.noarch}
         echo "Downloading src rpm for ${TEST_RPM_VERSION}"
         rlRun "./download_sources.sh"
-        rlSESetEnforce
-        rlSEStatus
-        rlSESetTimestamp
+        rlRun "sestatus"
     rlPhaseEnd
 
     rlPhaseStartTest "Testing DSP module"
@@ -67,7 +63,7 @@ rlJournalStart
     rlPhaseEnd
 
     rlPhaseStartCleanup
-        rlSECheckAVC
+        rlRun "rm -rf ${POLICY}.cil policy/*"
     rlPhaseEnd
 rlJournalPrintText
 rlJournalEnd

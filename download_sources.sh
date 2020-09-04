@@ -2,8 +2,6 @@
 
 # download and extract policy sources
 
-set -ex
-
 test -n "${TEST_RPM}"
 test -n "${TEST_RPM_VERSION}"
 test -n "${TEST_POLICY}"
@@ -19,7 +17,7 @@ cd "${TMP_DIR}"
 # extract src.rpm
 rpm2cpio *.src.rpm | cpio -i
 
-if [ -z "${POLICY_TAR}"]
+if [ -z "${POLICY_TAR}" ]
 then
 	# no tar
 	FILES=$(find -type f -path "${POLICY_PATH}/${TEST_POLICY}\.te" -o -path "${POLICY_PATH}/${TEST_POLICY}\.if" -o -path "${POLICY_PATH}/${TEST_POLICY}\.fc")
