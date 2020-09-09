@@ -85,7 +85,18 @@ def parseCil(filename):
     # Deduplicate typeattributeset rules
     typeattributes_d = defaultdict(set)
     for t in typeattributesets:
-        typeattributes_d[t[0]].update(set(t[1]))
+        # typeattributeset t[0] t[1]
+        # t[1] can be a string (single type) or a list of types
+        if isinstance(t[1], str):
+            typeattributes_d[t[0]].add(t[1])
+        else:
+            try:
+                typeattributes_d[t[0]].update(t[1])
+            except TypeError:
+                # ignore special constructs in t[1] such as
+                # (and (domain ) (not (unconfined_domain_type )))
+                # i.e. the following construct in .te file { domain -unconfined_domain_type }
+                pass
 
     results = {
         'allow': allow_d, # dictionary: (source,target,class)->{set of permissions}
