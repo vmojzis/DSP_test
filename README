@@ -1,4 +1,8 @@
-Place a copy of "tests-DSP.yml" into the resulting package distgit "tests" repository to test for potentially dangerous policy issues (we recommend leaving the name at "tests-DSP.yml", but anything that fits "tests*.yml" will work). The environment section needs to be configured to your package and the package also needs to be added to required_packages.
+Place a copy of "example_tests-DSP.yml" into the resulting package distgit
+"tests" repository to test for potentially dangerous policy issues (we recommend
+renaming it to "tests-DSP.yml", but anything that fits "tests*.yml" will work).
+The environment section needs to be configured to your package and the package
+also needs to be added to required_packages.
 
 Example environment configurations:
 
