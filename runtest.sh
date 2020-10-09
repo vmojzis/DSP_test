@@ -48,23 +48,43 @@ rlJournalStart
         rlAssertRpm selinux-policy
         rlAssertRpm selinux-policy-targeted
         rlAssertRpm ${RPM}
-        mkdir policy
         TEST_RPM_VERSION=$(rpm -qa ${RPM})
         export TEST_RPM_VERSION=${TEST_RPM_VERSION%.noarch}
-        echo "Downloading src rpm for ${TEST_RPM_VERSION}"
+        SELINUX_POLICY_VERSION=$(rpm -qa selinux-policy)
+        export SELINUX_POLICY_VERSION=${SELINUX_POLICY_VERSION%.noarch}
+        echo "Downloading src rpms for ${TEST_RPM_VERSION} and ${SELINUX_POLICY_VERSION}"
         rlRun "./download_sources.sh"
+        # enable copr repo containing SELint
+        rlRun "dnf copr enable vmojzis/SELinux -y"
+        rlRun "dnf install selint -y"
         rlRun "ls policy"
         rlRun "sestatus"
+        OUTPUT_FILE=`mktemp`
     rlPhaseEnd
 
-    rlPhaseStartTest "Testing DSP module"
+    rlPhaseStartTest "Unsound/dangerous policy practices"
         rlRun "semodule -lfull | grep ${POLICY}"
         rlRun "semodule -X 200 --cil -E ${POLICY}"
         rlRun "python3 test.py ${POLICY}.cil policy/${POLICY}.te"
     rlPhaseEnd
 
+    rlPhaseStartTest "SELint static analysis"
+        # exclution reasons:
+        # E-005 - selint does not understand aliases and reports their usage with "Nonexistent type"
+        # W-004 - unescaped "." before extensions are commonly used in distribution policycap
+        # W-005 - interfaces from base policy are reported
+        # W-010 - selint does not process selinux-policy-contrib
+        # S-010 - macros loosening the policy are suggested
+        rlRun "selint -s -r -d E-005 -d W-004 -d W-005 -d W-010 -d S-010 --context=base-policy policy/${POLICY}.fc policy/${POLICY}.te 2>&1 | tee ${OUTPUT_FILE}"
+        # test that no issues where found by selint (ignoring F-002: Internal error in SELint)
+        rlRun "grep -v 'F-002' '${OUTPUT_FILE}'" 1
+        if [ ! $? -eq 1 ] ; then
+          rlRun "echo 'See https://github.com/TresysTechnology/selint for more details about selint issues.'"
+        fi
+    rlPhaseEnda
+
     rlPhaseStartCleanup
-        rlRun "rm -rf ${POLICY}.cil policy/*"
+        rlRun "rm -rf ${POLICY}.cil policy base-policy"
     rlPhaseEnd
 rlJournalPrintText
 rlJournalEnd
