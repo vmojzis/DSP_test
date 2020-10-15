@@ -2,6 +2,7 @@
 
 import parser
 import sys
+from collections import defaultdict
 
 if len(sys.argv) < 2:
 	print("No module file specified!", file=sys.stderr)
@@ -72,7 +73,6 @@ def get_ignored_types(macros):
 		applied to them
 	"""
 	import re
-	from collections import defaultdict
 
 	ignored_macros = ["unconfined_domain", "unconfined_domain_noaudit", "selinux_compute_access_vector", "selinux_compute_create_context", "selinux_compute_relabel_context","selinux_compute_member", "selinux_compute_user_contexts" ]
 	# NOTE - should we print the use of above macros as warnings?
@@ -98,6 +98,31 @@ def get_ignored_types(macros):
 
 	return ignored_types
 
+def get_ignored_rules():
+	""" Try to open ignored_rules.conf file and extract
+		allow rules to be ignored in testing.
+		Return set of rule keys:
+		3-touples (<source>,<target>,<class>)
+	"""
+	ignored_rules = set()
+	try:
+		with open( "ignore_rules.conf" ) as f :
+			# expecting whitespace separated rules in the following format:
+			# <source>:<target>:<class>
+			for line in f.readlines():
+				for rule in line.split():
+					rule_split = rule.split(':')
+					if len(rule_split) == 3:
+						ignored_rules.add((rule_split[0],rule_split[1],rule_split[2]))
+	except: # parent of IOError, OSError *and* WindowsError where available
+		# ignore missing file
+		pass
+
+	if ignored_rules:
+		print("Ignoring rules: \n" + '\n'.join(["\tAllow {} {}:{}".format(*r) for r in ignored_rules]))
+
+	return ignored_rules
+
 
 try:
 	# sys.argv[1] -> .cil filename
@@ -106,6 +131,7 @@ try:
 	# Set of types to be ignored in testing because one of commonly used,
 	# but powerfull macros was applied to them
 	ignored_types = get_ignored_types(get_macros(sys.argv[2]))
+	ignored_rules = get_ignored_rules()
 except IOError as e:
 	print(e,file=sys.stderr)
 	exit(1)
@@ -123,7 +149,7 @@ warnings = []
 # Neverallow
 for key, permset in cil['allow'].items():
 	# skip types that where granted any of ignored_macros
-	if key[0] in ignored_types:
+	if (key[0] in ignored_types) or (key in ignored_rules):
 		continue
 	
 	# capability and capability2
