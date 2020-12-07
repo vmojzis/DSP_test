@@ -37,6 +37,7 @@ cp ${FILES} "${CWD}/policy"
 mkdir policy
 cd policy
 dnf download --source "selinux-policy" --downloaddir "${TMP_DIR}/policy"
+# TODO check for multiple policy sources and only use the latest one
 rpm2cpio *.src.rpm | cpio -i
 rm -rf selinux-policy-contrib*
 TAR=$(find -type f -name "selinux-policy-*.tar.gz")

@@ -54,6 +54,20 @@ rlJournalStart
           echo "$IGNORE_RULES" > ignore_rules.conf;
           rlRun "echo 'Ignoring the following rules: $IGNORE_RULES'"
         fi
+        # Add repo containing latest packages built in koji (to get the latest selinux-policy)
+        if rlIsFedora; then
+            KOJI_BASEURL="https://kojipkgs.fedoraproject.org/repos/f$(beakerlib-lsb_release -rs)-build/latest/src/"
+            #TODO - add similar repository in epel
+            #The following epel link does not work since there is no /src repository yet
+            #KOJI_BASEURL="https://kojipkgs.fedoraproject.org/repos/epel$(beakerlib-lsb_release -rs | cut -d '.' -f 1)-build/latest/src/"
+            cat <<EOF > /etc/yum.repos.d/koji-latest.repo
+[koji-latest-repo]
+name=koji-latest
+baseurl=${KOJI_BASEURL}
+enabled=1
+gpgcheck=0
+EOF
+        fi
         echo "Downloading src rpms for ${TEST_RPM_VERSION} and selinux-policy"
         rlRun "./download_sources.sh"
         # enable copr repo containing SELint
@@ -83,7 +97,7 @@ rlJournalStart
     rlPhaseEnd
 
     rlPhaseStartCleanup
-        rlRun "rm -rf ${POLICY}.cil policy base-policy"
+        rlRun "rm -rf ${POLICY}.cil policy base-policy /etc/yum.repos.d/koji-latest.repo"
     rlPhaseEnd
 rlJournalPrintText
 rlJournalEnd
