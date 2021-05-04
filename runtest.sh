@@ -90,8 +90,9 @@ EOF
         # W-004 - unescaped "." before extensions are commonly used in distribution policycap
         # W-005 - interfaces from base policy are reported
         # W-010 - selint does not process selinux-policy-contrib
+        # S-001 - optional_policy blocks are used instead of calling DSP interfaces in system policy
         # S-010 - macros loosening the policy are suggested
-        rlRun "selint -s -r -d E-005 -d W-004 -d W-005 -d W-010 -d S-010 --context=base-policy policy/${POLICY}.fc policy/${POLICY}.te 2>&1 | tee ${OUTPUT_FILE}"
+        rlRun "selint -s -r -d E-005 -d W-004 -d W-005 -d W-010 -d S-001 -d S-010 --context=base-policy policy/${POLICY}.fc policy/${POLICY}.te 2>&1 | tee ${OUTPUT_FILE}"
         # test that no issues where found by selint (ignoring F-002: Internal error in SELint)
         rlRun "grep -v 'F-002' '${OUTPUT_FILE}'" 1
     rlPhaseEnd
