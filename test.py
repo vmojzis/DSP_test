@@ -151,7 +151,7 @@ for key, permset in cil['allow'].items():
 	# skip types that where granted any of ignored_macros
 	if (key[0] in ignored_types) or (key in ignored_rules):
 		continue
-	
+
 	# capability and capability2
 	if key[2].startswith("capability"):
 		for desc, perms in neverallow_cap.items():
@@ -174,7 +174,7 @@ for key, permset in cil['allow'].items():
 
 
 for key, permset in cil['allow'].items():
-	if key[0] in ignored_types:
+	if (key[0] in ignored_types) or (key in ignored_rules):
 		continue
 
 	# Warnings
@@ -224,4 +224,3 @@ if not errors and not warnings:
 	print("No issues found.")
 
 exit(len(errors))
-
