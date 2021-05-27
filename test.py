@@ -152,6 +152,9 @@ for key, permset in cil['allow'].items():
 	if (key[0] in ignored_types) or (key in ignored_rules):
 		continue
 
+	if key[0] == "domain":
+		errors.append("Too general allow rule: {}".format(print_allow(key, permset)))
+
 	# capability and capability2
 	if key[2].startswith("capability"):
 		for desc, perms in neverallow_cap.items():
