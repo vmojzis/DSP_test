@@ -24,11 +24,18 @@ then
 	# no tar
 	FILES=$(find -type f -path "${POLICY_PATH}/${TEST_POLICY}\.te" -o -path "${POLICY_PATH}/${TEST_POLICY}\.if" -o -path "${POLICY_PATH}/${TEST_POLICY}\.fc")
 else
-	# extract policy sources from tar.gz
+	# extract policy sources from tar
 	TAR=$(find -type f -name "${POLICY_TAR}")
-	FILES=$(tar zxvf "${TAR}" "${POLICY_PATH}/${TEST_POLICY}\.*")
-	# copy policy sources to the test directory
+	if [[ "$TAR" == *\.gz ]]
+	then
+		# tar.gz
+		FILES=$(tar zxvf "${TAR}" "${POLICY_PATH}/${TEST_POLICY}\.*")
+	else
+		# tar.xz ?
+		FILES=$(tar xvf "${TAR}" "${POLICY_PATH}/${TEST_POLICY}\.*")
+	fi
 fi
+# copy policy sources to the test directory
 mkdir "${CWD}/policy"
 cp ${FILES} "${CWD}/policy"
 
