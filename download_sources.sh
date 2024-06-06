@@ -12,7 +12,7 @@ CWD="$(pwd)"
 # temporary directory for the src.rpm
 TMP_DIR="$(readlink -f "$(mktemp -d tmp.XXXXXXXX)")"
 
-dnf download --source "${TEST_RPM_VERSION}" --downloaddir "${TMP_DIR}"
+dnf download --source "${TEST_RPM_VERSION}" --destdir "${TMP_DIR}"
 
 cd "${TMP_DIR}"
 
@@ -43,7 +43,7 @@ cp ${FILES} "${CWD}/policy"
 
 mkdir policy
 cd policy
-dnf download --source "selinux-policy" --downloaddir "${TMP_DIR}/policy"
+dnf download --source "selinux-policy" --destdir "${TMP_DIR}/policy"
 # TODO check for multiple policy sources and only use the latest one
 rpm2cpio *.src.rpm | cpio -i
 rm -rf selinux-policy-contrib*
