@@ -61,7 +61,7 @@ def get_macros(te_source_file):
 	try:
 		# Collect SELinux customizations and select the ones that
 		# can be reapplied after the upgrade
-		out = subprocess.run(['grep', '-E', '[A-Za-z_]+\(.*\)', te_source_file], capture_output=True, text=True)
+		out = subprocess.run(['grep', '-E', r'[A-Za-z_]+\(.*\)', te_source_file], capture_output=True, text=True)
 		return set(map(lambda s: s.strip(), out.stdout.split('\n')))
 	except subprocess.CalledProcessError:
 		return []
