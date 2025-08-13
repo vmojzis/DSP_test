@@ -35,3 +35,4 @@
     - tar
     - git
     - zabbix
+    - rpm-build

@@ -16,14 +16,22 @@ dnf download --source "${TEST_RPM_VERSION}" --destdir "${TMP_DIR}"
 
 cd "${TMP_DIR}"
 
-# extract src.rpm
-rpm2cpio *.src.rpm | cpio -i
-
 if [ -z "${POLICY_TAR}" ]
 then
-	# no tar
-	FILES=$(find -type f -path "${POLICY_PATH}/${TEST_POLICY}\.te" -o -path "${POLICY_PATH}/${TEST_POLICY}\.if" -o -path "${POLICY_PATH}/${TEST_POLICY}\.fc")
+	# extract sources and run "prep" to apply patches
+	# build dependencies should be specified as test dependencies (yum-builddep is wasteful)
+	rpmbuild -rp --nodeps --define "_topdir `pwd`" *.src.rpm
+
+	# policy files are located in the upstream tar
+	FILES=$(find BUILD -type f -name "${TEST_POLICY}\.te" -o -name "${TEST_POLICY}\.if" -o -name "${TEST_POLICY}\.fc")
+
+	# policy files are located in the distgit (extracted to SOURCES)
+	if [ -z "${FILES}" ]
+	then
+		FILES=$(find SOURCES -type f -name "${TEST_POLICY}\.te" -o -name "${TEST_POLICY}\.if" -o -name "${TEST_POLICY}\.fc")
+	fi
 else
+	rpm2cpio *.src.rpm | cpio -i
 	# extract policy sources from tar
 	TAR=$(find -type f -name "${POLICY_TAR}")
 	if [[ "$TAR" == *\.gz ]]
