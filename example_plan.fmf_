@@ -1,0 +1,30 @@
+summary: DSP test suite
+discover:
+  - name: DSP_test
+    how: fmf
+    url: https://pagure.io/DSP_test.git
+    ref: master
+
+execute:
+    how: tmt
+
+environment:
+    trigger: FedoraCI
+    # DSP_test specific variables:
+    # RPM package containing the policy module
+    TEST_RPM: "freeipa-selinux"
+    # policy module name
+    TEST_POLICY: "ipa"
+    # policy sources will be extracted from corresponding .src.rpm
+    # policy tar filename regexp (e.g. "usbguard-selinux*.tar.gz")
+    # or empty string if policy sources are not inside a tar archive
+    POLICY_TAR: 'freeipa-*.tar.gz'
+    # path to policy sources (in of the tar archive) -- <POLICY_TAR>/<POLICY_PATH>/<TEST_POLICY>.(te|if|fc)
+    # or path in the src.rpm if there is no tar archive -- <src.rpm>/<POLICY_PATH>/<TEST_POLICY>.(te|if|fc)
+    # can contain wildcards (e.g. for versions etc.)
+    POLICY_PATH: 'freeipa-*/selinux'
+
+prepare:
+  - name: packages
+    how: install
+    package: freeipa-selinux

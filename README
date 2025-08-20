@@ -1,26 +1,26 @@
-Place a copy of "example_tests-DSP.yml" into the resulting package distgit
-"tests" repository to test for potentially dangerous policy issues (we recommend
-renaming it to "tests-DSP.yml", but anything that fits "tests*.yml" will work).
-The environment section needs to be configured to your package and the package
-also needs to be added to required_packages.
+Place a copy of "example_plan.fmf_" into "plans" directory in your package
+distgit repository to test for potentially dangerous policy issues (the file
+extension needs to be ".fmf"). The environment section needs to be configured
+to your package and the DSP sub-package also needs to be added to the "prepare"
+section.
 
 Example environment configurations:
 
 -------------------------------------------------------------------------------
-Zabbix - policy sources are placed directly in distgit (hence POLICY_TAR: '' )
+Zabbix - policy sources are placed directly in distgit
+(hence POLICY_TAR: '', or not specified at all)
 https://src.fedoraproject.org/rpms/zabbix/pull-request/4
 
-TEST_RPM: zabbix-selinux
-TEST_POLICY: zabbix
-POLICY_TAR: ''
+TEST_RPM: "zabbix-selinux"
+TEST_POLICY: "zabbix"
 POLICY_PATH: .
 
 -------------------------------------------------------------------------------
 Freeipa - policy sources live in freeipa upstream (in 'selinux' directory)
 https://src.fedoraproject.org/rpms/freeipa/tree/master
 
-TEST_RPM: freeipa-selinux
-TEST_POLICY: ipa
+TEST_RPM: "freeipa-selinux"
+TEST_POLICY: "ipa"
 POLICY_TAR: 'freeipa-*.tar.gz'
 POLICY_PATH: 'freeipa-*/selinux'
 
@@ -28,18 +28,46 @@ POLICY_PATH: 'freeipa-*/selinux'
 USBGuard - policy sources are stored in separate repository (separate tar.gz)
 https://src.fedoraproject.org/rpms/usbguard/tree/master
 
-TEST_RPM: usbguard-selinux
-TEST_POLICY: usbguard
+TEST_RPM: "usbguard-selinux"
+TEST_POLICY: "usbguard"
 POLICY_TAR: 'usbguard-selinux*.tar.gz'
 POLICY_PATH: 'usbguard-selinux*'
 
 -------------------------------------------------------------------------------
+Fapolicyd - policy sources live in a separate repository, but upstream patches
+are applied in %prep (the test relies on rpmbuild)
+
+TEST_RPM: "fapolicyd-selinux"
+TEST_POLICY: "fapolicyd"
+IGNORE_RULES: "fapolicyd_t:boot_t:dir"
+
+-------------------------------------------------------------------------------
+
+The "prepare" section needs to list the DSP (sub)package as well as any build
+dependencies needed for "rpmbuild -rp <package>.src.rpm"
+
+-------------------------------------------------------------------------------
+prepare:
+  - name: packages
+    how: install
+    package: freeipa-selinux
+-------------------------------------------------------------------------------
+prepare:
+  - name: packages
+    how: install
+    package:
+        - zabbix-selinux
+        - autoconf
+        - automake
+-------------------------------------------------------------------------------
+
+
 Debugging test results
 
 "Unsound/dangerous policy practices" section is based on [1], where you can find
 more details about each issue and suggestions for possible causes. Policy rules
 flagged by this part of the test can be waived using IGNORE_RULES variable
-in testing-DSP.yml file (this has to be agreed upon with the SELinux team).
+in the example_plan.fmf file (this has to be agreed upon with the SELinux team).
 Example:
 IGNORE_RULES: >-
   nagios_script_t:system_map_t:file

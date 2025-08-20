@@ -1,0 +1,13 @@
+summary: Test for potentially dangerous policy rules
+test: ./runtest.sh
+framework: beakerlib
+require:
+  - policycoreutils
+  - selinux-policy
+  - selinux-policy-targeted
+  - setools-console
+  - libselinux-utils
+  - rpm
+  - tar
+  - git
+  - rpm-build
