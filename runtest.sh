@@ -75,7 +75,9 @@ EOF
         echo "Downloading src rpms for ${TEST_RPM_VERSION} and selinux-policy"
         rlRun "./download_sources.sh"
         # enable copr repo containing SELint
-        rlRun "dnf copr enable vmojzis/SELinux -y"
+        if ! rlIsFedora ; then
+                dnf copr enable vmojzis/SELinux -y
+        fi
         rlRun "dnf install selint -y"
         rlRun "ls policy"
         rlRun "sestatus"

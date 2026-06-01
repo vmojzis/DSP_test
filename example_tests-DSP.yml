@@ -5,9 +5,9 @@
     tags:
     - classic
     repositories:
-      - repo: https://pagure.io/DSP_test.git
+      - repo: https://github.com/fedora-selinux/DSP_test.git
         dest: DSP_test
-        version: master
+        version: main
 
     tests:
     - DSP_test

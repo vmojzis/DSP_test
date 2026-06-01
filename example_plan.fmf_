@@ -2,8 +2,8 @@ summary: DSP test suite
 discover:
   - name: DSP_test
     how: fmf
-    url: https://pagure.io/DSP_test.git
-    ref: master
+    url: https://github.com/fedora-selinux/DSP_test.git
+    ref: main
 
 execute:
     how: tmt
